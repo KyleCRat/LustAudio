@@ -3,3 +3,5 @@
 !.pkgmeta
 !.editorconfig
 !.gitattributes
+!.stylua.toml
+!.styluaignore

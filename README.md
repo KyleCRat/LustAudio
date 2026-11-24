@@ -12,6 +12,12 @@ existing Sated, Exhaustion, or equivalent lockout never triggers playback by
 itself. Current state is initialized silently after login, reload, and zone
 transitions, and an active LustAudio track stops when a loading screen begins.
 
+Automatic playback stops immediately when you die, and when a tracked lust
+buff disappears or expires. If WoW hides the buff, playback stops at its last
+known expiry, or after 40 seconds when that expiry is unavailable. Death stops
+the track even while the buff is hidden; resurrection with an existing lockout
+does not restart it. The Preview button does not require an active lust buff.
+
 Configure the sound and audio channel via `/la` or the addon settings panel.
 
 ## Adding Custom Audio

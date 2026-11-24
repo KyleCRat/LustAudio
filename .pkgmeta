@@ -8,4 +8,6 @@ ignore:
     - AGENTS.md
     - FIXME.md
     - TODO.md
+    - selene.toml
+    - wow.yml
     - "*.png"

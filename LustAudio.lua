@@ -19,26 +19,26 @@ RegisterSound("PedroLust", "PedroLust.mp3")
 -- These are buff aura IDs, not the spellcast IDs. Older drums remain here
 -- because they can still be used in level-scaled content.
 local BLOODLUST_BUFFS = {
-    2825,    -- Bloodlust
-    32182,   -- Heroism
-    80353,   -- Time Warp
-    90355,   -- Ancient Hysteria
-    160452,  -- Netherwinds
-    264667,  -- Primal Rage
-    390386,  -- Fury of the Aspects
-    466904,  -- Harrier's Cry
-    146555,  -- Drums of Rage
-    178207,  -- Drums of Fury
-    204276,  -- Drums of Battle
-    230935,  -- Drums of the Mountain
-    256740,  -- Drums of the Maelstrom
-    272678,  -- Drums of Battle
-    275200,  -- Drums of Battle
-    292686,  -- Drums of the Maelstrom
-    309658,  -- Drums of Deathly Ferocity
-    381301,  -- Feral Hide Drums
-    441076,  -- Timeless Drums
-    444257,  -- Thunderous Drums
+    2825, -- Bloodlust
+    32182, -- Heroism
+    80353, -- Time Warp
+    90355, -- Ancient Hysteria
+    160452, -- Netherwinds
+    264667, -- Primal Rage
+    390386, -- Fury of the Aspects
+    466904, -- Harrier's Cry
+    146555, -- Drums of Rage
+    178207, -- Drums of Fury
+    204276, -- Drums of Battle
+    230935, -- Drums of the Mountain
+    256740, -- Drums of the Maelstrom
+    272678, -- Drums of Battle
+    275200, -- Drums of Battle
+    292686, -- Drums of the Maelstrom
+    309658, -- Drums of Deathly Ferocity
+    381301, -- Feral Hide Drums
+    441076, -- Timeless Drums
+    444257, -- Thunderous Drums
     1243972, -- Void-touched Drums
 }
 
@@ -47,10 +47,10 @@ local BLOODLUST_BUFFS = {
 -- the player gained a lust effect; it is never itself a playback trigger on
 -- login, reload, or a world transition.
 local BLOODLUST_LOCKOUTS = {
-    57723,  -- Exhaustion
-    57724,  -- Sated
-    80354,  -- Temporal Displacement
-    95809,  -- Insanity
+    57723, -- Exhaustion
+    57724, -- Sated
+    80354, -- Temporal Displacement
+    95809, -- Insanity
     160455, -- Fatigued
     264689, -- Fatigued
     390435, -- Exhaustion
@@ -74,13 +74,14 @@ local SOUND_CHANNELS = {
 }
 
 local CHANNEL_ORDER = {
-    "Master", "SFX", "Music", "Ambience", "Dialog",
+    "Master",
+    "SFX",
+    "Music",
+    "Ambience",
+    "Dialog",
 }
 
-local addon = LibStub("AceAddon-3.0"):NewAddon(
-    "LustAudio",
-    "AceConsole-3.0"
-)
+local addon = LibStub("AceAddon-3.0"):NewAddon("LustAudio", "AceConsole-3.0")
 
 local defaults = {
     profile = {
@@ -93,9 +94,7 @@ local function FindReadablePlayerAura(spellIDs)
     for _, spellID in ipairs(spellIDs) do
         if not C_Secrets.ShouldSpellAuraBeSecret(spellID) then
             local aura = C_UnitAuras.GetPlayerAuraBySpellID(spellID)
-            if aura then
-                return aura
-            end
+            if aura then return aura, spellID end
         end
     end
 end
@@ -103,7 +102,11 @@ end
 local function ResolveAuraState(aura, previousExpiration, now, fallbackDuration)
     if aura then
         local expiration = aura.expirationTime
-        if not issecretvalue(expiration) and expiration and expiration > now then
+        if
+            not issecretvalue(expiration)
+            and expiration
+            and expiration > now
+        then
             return true, expiration, true
         end
 
@@ -163,15 +166,14 @@ local options = {
         soundHelp = {
             order = 4,
             type = "description",
-            name =
-                "\n" ..
-                "Add custom sounds by registering them as " ..
-                "`lustaudio` with SharedMedia. `lustaudio` is " ..
-                "a custom type so the dropdown here only shows " ..
-                "media meant to be used during lust.\n\n" ..
-                "For more detailed instructions read the " ..
-                "LustAudio/README.md and the SharedMedia " ..
-                "MyMedia instructions.",
+            name = "\n"
+                .. "Add custom sounds by registering them as "
+                .. "`lustaudio` with SharedMedia. `lustaudio` is "
+                .. "a custom type so the dropdown here only shows "
+                .. "media meant to be used during lust.\n\n"
+                .. "For more detailed instructions read the "
+                .. "LustAudio/README.md and the SharedMedia "
+                .. "MyMedia instructions.",
             fontSize = "medium",
         },
     },
@@ -180,18 +182,14 @@ local options = {
 local eventFrame = CreateFrame("Frame")
 
 function addon:OnInitialize()
-    self.db = LibStub("AceDB-3.0"):New(
-        "LustAudioDB", defaults, true
-    )
+    self.db = LibStub("AceDB-3.0"):New("LustAudioDB", defaults, true)
 
-    LibStub("AceConfig-3.0"):RegisterOptionsTable(
-        "LustAudio", options
-    )
+    LibStub("AceConfig-3.0"):RegisterOptionsTable("LustAudio", options)
 
-    local _, categoryID =
-        LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
-            "LustAudio", "LustAudio"
-        )
+    local _, categoryID = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
+        "LustAudio",
+        "LustAudio"
+    )
     self.categoryID = categoryID
 
     self:RegisterChatCommand("la", "SlashCommand")
@@ -202,27 +200,26 @@ function addon:SlashCommand()
 end
 
 function addon:StopSelectedSound()
-    if not self.soundHandle then
-        return
-    end
+    self.soundExpiration = nil
+    self.soundBuffSpellID = nil
+    if not self.soundHandle then return end
 
     StopSound(self.soundHandle)
     self.soundHandle = nil
 end
 
-function addon:PlaySelectedSound()
+-- Only automatic playback supplies a buff deadline; previews remain independent.
+function addon:PlaySelectedSound(expiration, buffSpellID)
     local path = LSM:Fetch(LUST_AUDIO, self.db.profile.sound)
-    if not path then
-        return
-    end
+    if not path then return end
 
     self:StopSelectedSound()
 
-    local didPlay, soundHandle = PlaySoundFile(
-        path, self.db.profile.channel
-    )
+    local didPlay, soundHandle = PlaySoundFile(path, self.db.profile.channel)
     if didPlay then
         self.soundHandle = soundHandle
+        self.soundExpiration = expiration
+        self.soundBuffSpellID = buffSpellID
     end
 end
 
@@ -232,10 +229,9 @@ function addon:UpdateLustState(suppressPlayback)
     local previousLockoutActive = self.lockoutActive == true
     local previousLockoutExpiration = self.lockoutExpiration
 
-    local lustAura = FindReadablePlayerAura(BLOODLUST_BUFFS)
-    local lustActive, lustExpiration = ResolveAuraState(
-        lustAura, self.lustExpiration, now, LUST_DURATION
-    )
+    local lustAura, lustSpellID = FindReadablePlayerAura(BLOODLUST_BUFFS)
+    local lustActive, lustExpiration, observedLustExpiration =
+        ResolveAuraState(lustAura, self.lustExpiration, now, LUST_DURATION)
 
     local lockoutAura = FindReadablePlayerAura(BLOODLUST_LOCKOUTS)
     local lockoutActive, lockoutExpiration, observedLockoutExpiration =
@@ -257,6 +253,28 @@ function addon:UpdateLustState(suppressPlayback)
     self.lockoutActive = lockoutActive
     self.lockoutExpiration = lockoutExpiration
 
+    if self.soundExpiration then
+        -- Use current buff evidence for playback. The detection cache can outlive
+        -- a removed buff to prevent duplicate triggers across temporary gaps.
+        if lustAura then
+            self.soundBuffSpellID = lustSpellID
+            if observedLustExpiration then
+                self.soundExpiration = lustExpiration
+            end
+        end
+
+        local lostBuff = not lustAura
+            and self.soundBuffSpellID
+            and not C_Secrets.ShouldSpellAuraBeSecret(self.soundBuffSpellID)
+        if
+            UnitIsDeadOrGhost("player")
+            or lostBuff
+            or now >= self.soundExpiration
+        then
+            self:StopSelectedSound()
+        end
+    end
+
     if suppressPlayback then
         self.playedForCurrentLockout = lustActive or lockoutActive
         return
@@ -267,16 +285,19 @@ function addon:UpdateLustState(suppressPlayback)
         return
     end
 
-    if lockoutReapplied then
-        self.playedForCurrentLockout = false
-    end
+    if lockoutReapplied then self.playedForCurrentLockout = false end
 
     local gainedLustCycle = gainedLust or gainedLockout or lockoutReapplied
     if gainedLustCycle and not self.playedForCurrentLockout then
         self.playedForCurrentLockout = true
 
         if not UnitIsDeadOrGhost("player") then
-            self:PlaySelectedSound()
+            -- Start the fallback deadline once; secret or missing aura data must
+            -- not extend playback on every reconciliation tick.
+            self:PlaySelectedSound(
+                lustAura and lustExpiration or now + LUST_DURATION,
+                lustSpellID
+            )
         end
     end
 end
@@ -289,16 +310,12 @@ function addon:CancelAuraScan()
 end
 
 function addon:QueueAuraScan()
-    if not self.isWorldReady or self.auraScanTimer then
-        return
-    end
+    if not self.isWorldReady or self.auraScanTimer then return end
 
     self.auraScanTimer = C_Timer.NewTimer(AURA_SCAN_DELAY, function()
         self.auraScanTimer = nil
 
-        if self.isWorldReady then
-            self:UpdateLustState(false)
-        end
+        if self.isWorldReady then self:UpdateLustState(false) end
     end)
 end
 
@@ -321,7 +338,10 @@ function addon:ScheduleWorldReady()
 end
 
 function addon:OnDetectionEvent(event)
-    if event == "LOADING_SCREEN_ENABLED" then
+    if event == "PLAYER_DEAD" then
+        -- Keep the lockout latch so resurrection cannot replay the same lust.
+        self:StopSelectedSound()
+    elseif event == "LOADING_SCREEN_ENABLED" then
         self.isWorldReady = false
         self:CancelAuraScan()
         self:CancelWorldReadyTimer()
@@ -344,15 +364,14 @@ function addon:OnEnable()
     self.playedForCurrentLockout = false
     self.isWorldReady = false
 
+    eventFrame:RegisterEvent("PLAYER_DEAD")
     eventFrame:RegisterEvent("LOADING_SCREEN_ENABLED")
     eventFrame:RegisterEvent("LOADING_SCREEN_DISABLED")
     eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     eventFrame:RegisterUnitEvent("UNIT_AURA", "player")
 
     self.reconcileTicker = C_Timer.NewTicker(RECONCILE_INTERVAL, function()
-        if self.isWorldReady then
-            self:UpdateLustState(false)
-        end
+        if self.isWorldReady then self:UpdateLustState(false) end
     end)
 
     self:ScheduleWorldReady()

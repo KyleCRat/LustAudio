@@ -1,0 +1,25 @@
+# Reviewed runtime globals. Member signatures and secrecy require API review.
+base: lua51
+globals:
+    LibStub:
+        any: true
+    CreateFrame:
+        any: true
+    C_Secrets:
+        any: true
+    C_UnitAuras:
+        any: true
+    C_Timer:
+        any: true
+    Settings:
+        any: true
+    GetTime:
+        any: true
+    issecretvalue:
+        any: true
+    PlaySoundFile:
+        any: true
+    StopSound:
+        any: true
+    UnitIsDeadOrGhost:
+        any: true

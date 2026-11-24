@@ -1,0 +1,20 @@
+std = "wow"
+exclude = [
+    "Libs/AceAddon-3.0/**",
+    "Libs/AceConfig-3.0/**",
+    "Libs/AceConsole-3.0/**",
+    "Libs/AceDB-3.0/**",
+    "Libs/AceEvent-3.0/**",
+    "Libs/AceGUI-3.0/**",
+    "Libs/CallbackHandler-1.0/**",
+    "Libs/LibSharedMedia-3.0/**",
+    "Libs/LibStub/**",
+]
+
+[lints]
+global_usage = "allow"
+multiple_statements = "deny"
+
+[config]
+multiple_statements = { one_line_if = "allow" }
+shadowing = { ignore_pattern = "^(self$|_)" }

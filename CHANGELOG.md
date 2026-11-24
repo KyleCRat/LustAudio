@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Stop lust audio immediately on player death and when a tracked lust buff
+  ends. When the buff is hidden, limit playback to its last known expiry or
+  the standard 40-second duration.
+
 ## [12.1.5-12] - 2026-10-06
 
 - Updated for WoW 12.1.5.
