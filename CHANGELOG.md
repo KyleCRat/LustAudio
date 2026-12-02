@@ -1,19 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [12.1.7-13] - 2026-12-02
 
-### Fixed
-
-- Stop lust audio immediately on player death and when a tracked lust buff
-  ends. When the buff is hidden, limit playback to its last known expiry or
-  the standard 40-second duration.
+- Updated for WoW Retail 12.1.7.
+- Automatic lust audio now stops when you die or when a tracked buff ends.
+  If WoW hides the buff, playback stops at its last known expiry, or after
+  40 seconds if the expiry is unknown.
 
 ## [12.1.5-12] - 2026-10-06
 
 - Updated for WoW 12.1.5.
-
-## [12.1.0-11] - 2026-08-26
-- Re-armed lust detection when a loading screen finishes so entering a dungeon
-  or changing zones cannot leave detection paused
-- Preserved silent post-load initialization so existing lust lockouts never
-  trigger playback during a world transition
