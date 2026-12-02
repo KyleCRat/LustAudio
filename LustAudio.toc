@@ -1,4 +1,4 @@
-## Interface: 120100, 120105
+## Interface: 120107
 ## Title: LustAudio
 ## Notes: Plays audio when a bloodlust buff is applied
 ## Author: Yvairel
